@@ -1,6 +1,5 @@
 import Foundation
 
-
 extension Compiler {
     /// Runs the Swift compiler (`swiftc`) with `arguments` and returns what it wrote and how it ended.
     ///
