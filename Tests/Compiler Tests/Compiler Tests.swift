@@ -1,0 +1,46 @@
+import Compiler_Test_Support
+import Foundation
+import Testing
+
+enum `Compiler Tests` {}
+
+extension `Compiler Tests` {
+    @Suite
+    struct Test {
+        @Suite struct Unit {}
+    }
+}
+
+extension `Compiler Tests`.Test.Unit {
+    @Test(
+        arguments: [
+            ("let value: Int = 1\n", nil),
+            ("let value: Int = \"one\"\n", "cannot convert value of type 'String' to specified type 'Int'"),
+        ] as [(String, String?)]
+    )
+    func `A source compiles or is rejected with its diagnostic`(source: String, diagnostic: String?) throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("compiler-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("Source.swift")
+        try Data(source.utf8).write(to: file)
+
+        let run = try Compiler.run(["-typecheck", "-module-name", "Source", file.path])
+
+        #expect(run.resolved, "\(run.output)")
+        if let diagnostic {
+            #expect(run.rejected, "\(run.output)")
+            #expect(run.output.contains(diagnostic), "\(run.output)")
+        } else {
+            #expect(run.succeeded, "\(run.output)")
+        }
+    }
+
+    @Test
+    func `Build products are not found above a directory that holds no such module`() {
+        #expect(throws: Compiler.Error.missing("No_Such_Module.swiftmodule")) {
+            try Compiler.Products(holding: "No Such Module", above: Bundle.main)
+        }
+    }
+}

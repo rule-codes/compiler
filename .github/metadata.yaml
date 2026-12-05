@@ -1,0 +1,9 @@
+description: "The Swift compiler run as a program, for tests that expect a source to compile or to be rejected with a named diagnostic."
+topics:
+  - primitives
+  - compiler
+  - testing
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: atoms
