@@ -26,7 +26,8 @@ extension Compiler.Products {
             && !files.fileExists(atPath: directory.appendingPathComponent("Modules").appendingPathComponent(name).path)
         {
             let parent = directory.deletingLastPathComponent().standardizedFileURL
-            guard parent.path != directory.path else { throw .missing(name) }
+            // At the root the parent is no shorter; on Windows it can be longer (`C:/..`), never the same path.
+            guard parent.pathComponents.count < directory.pathComponents.count else { throw .missing(name) }
             directory = parent
         }
         self.init(directory: directory)
