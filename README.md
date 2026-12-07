@@ -9,4 +9,5 @@ Use this package when a test needs the Swift compiler itself: to check that a so
 - `succeeded` and `rejected` hold only for a run that exited: a run that a signal ended, such as a compiler crash, is `signalled` and is neither.
 - `resolved` is false when the compiler could not find or load an imported module, so a rejection is about the source itself only when the run is also `resolved`.
 - `Compiler.Products(holding:above:)` searches from the bundle upward, and stops at the root of the file system with `Compiler.Error.missing`.
+- The `Compiler` target holds only the namespace `Compiler`; everything that runs the Swift compiler for tests is in `Compiler Test Support`.
 - The package depends on no other package. Any package's tests can depend on it without forming a loop in the package graph.

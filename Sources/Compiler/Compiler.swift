@@ -1,5 +1,5 @@
-/// The Swift compiler, run as a program.
+/// The namespace of a compiler: what turns source into a program.
 ///
-/// ``Compiler/Run`` is how one run ended and what it wrote. `Compiler Test Support` starts the compiler and finds a
-/// test bundle's build products, for tests that expect a source to compile or to be rejected with a named diagnostic.
+/// It holds no compiler yet. `Compiler Test Support` extends it with what runs the Swift compiler in tests:
+/// `Compiler.Run`, `Compiler.Error` and the search for a test bundle's build products.
 public enum Compiler {}
