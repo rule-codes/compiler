@@ -37,6 +37,18 @@ extension `Compiler Tests`.Test.Unit {
         }
     }
 
+    @Test(
+        arguments: [
+            ("error: cannot find 'value' in scope\n", true),
+            ("error: no such module 'Missing'\n", false),
+            ("no such", true),
+            ("", true),
+        ] as [(String, Bool)]
+    )
+    func `A run is resolved unless its output names a module that was not found`(output: String, resolved: Bool) {
+        #expect(Compiler.Run(status: 1, signalled: false, output: output).resolved == resolved)
+    }
+
     @Test
     func `Build products are not found above a directory that holds no such module`() {
         #expect(throws: Compiler.Error.missing("No_Such_Module.swiftmodule")) {

@@ -27,7 +27,14 @@ extension Compiler.Run {
 
     /// The compiler found every module the source imports, so a rejection is about the source itself.
     public var resolved: Bool {
-        !Self.unresolved.contains { output.contains($0) }
+        !Self.unresolved.contains { phrase in
+            var rest = output.utf8[...]
+            while !rest.isEmpty {
+                if rest.starts(with: phrase.utf8) { return true }
+                rest = rest.dropFirst()
+            }
+            return false
+        }
     }
 
     private static let unresolved = [
