@@ -29,6 +29,7 @@ extension `Compiler Tests`.Test.Unit {
         let run = try Compiler.run(["-typecheck", "-module-name", "Source", file.path])
 
         #expect(run.resolved, "\(run.output)")
+        #expect(Compiler.Laws.outcome(run))
         if let diagnostic {
             #expect(run.rejected, "\(run.output)")
             #expect(run.output.contains(diagnostic), "\(run.output)")
@@ -47,6 +48,16 @@ extension `Compiler Tests`.Test.Unit {
     )
     func `A run is resolved unless its output names a module that was not found`(output: String, resolved: Bool) {
         #expect(Compiler.Run(status: 1, signalled: false, output: output).resolved == resolved)
+        #expect(Compiler.Laws.resolution(output))
+    }
+
+    @Test(
+        arguments: [
+            (0, false), (1, false), (11, true), (6, true),
+        ] as [(Int32, Bool)]
+    )
+    func `A run succeeds or is rejected only when it exited`(status: Int32, signalled: Bool) {
+        #expect(Compiler.Laws.outcome(Compiler.Run(status: status, signalled: signalled, output: "")))
     }
 
     @Test
@@ -54,5 +65,14 @@ extension `Compiler Tests`.Test.Unit {
         #expect(throws: Compiler.Error.missing("No_Such_Module.swiftmodule")) {
             try Compiler.Products(holding: "No Such Module", above: Bundle.main)
         }
+        #expect(Compiler.Laws.termination("No Such Module", above: Bundle.main))
+    }
+
+    @Test
+    func `Build products are found in the nearest directory above that holds the module`() throws {
+        let products = try Compiler.Products(holding: "Compiler", above: Bundle.main)
+        #expect(Bundle.main.bundleURL.standardizedFileURL.path.hasPrefix(products.directory.path))
+        #expect(Compiler.Laws.termination("Compiler", above: Bundle.main))
+        #expect(Compiler.Laws.termination("Compiler Test Support", above: Bundle.main))
     }
 }

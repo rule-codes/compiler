@@ -1,10 +1,6 @@
 import Foundation
 
 extension Compiler {
-    /// Runs the Swift compiler (`swiftc`) with `arguments` and returns what it wrote and how it ended.
-    ///
-    /// Standard output and standard error are read together. A run that lasts longer than `timeout` is terminated
-    /// and reported as ``Compiler/Error/timeout(_:)``.
     public static func run(
         _ arguments: [String],
         timeout: Duration = .seconds(120)
