@@ -40,6 +40,27 @@ extension `Compiler Tests`.Test.Unit {
         }
     }
 
+    @Test
+    func `A run that outlasts its time limit is terminated and reported as a timeout`() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("compiler-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("Source.swift")
+        let source = (0..<5000).map { index in
+            "func f\(index)() -> [Int: String] { [\(index): \"\(index)\"].mapValues { $0 + \"x\" } }\n"
+        }
+        try Data(source.joined().utf8).write(to: file)
+
+        let error = #expect(throws: Compiler.Error.self) {
+            try Compiler.run(["-typecheck", "-module-name", "Source", file.path], timeout: .milliseconds(200))
+        }
+        guard case .timeout = error else {
+            Issue.record("Expected a timeout, got \(String(describing: error))")
+            return
+        }
+    }
+
     @Test(
         arguments: [
             ("error: cannot find 'value' in scope\n", true),

@@ -1,5 +1,13 @@
 import Foundation
 
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
+
 extension Compiler {
     public static func run(
         _ arguments: [String],
@@ -33,7 +41,14 @@ extension Compiler {
         }
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
-        let watchdog = DispatchWorkItem { if process.isRunning { process.terminate() } }
+        let watchdog = DispatchWorkItem {
+            guard process.isRunning else { return }
+            #if os(Windows)
+                process.terminate()
+            #else
+                _ = kill(process.processIdentifier, SIGKILL)
+            #endif
+        }
         let seconds = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18
         DispatchQueue.global().asyncAfter(deadline: .now() + seconds, execute: watchdog)
         defer { watchdog.cancel() }

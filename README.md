@@ -28,3 +28,9 @@ Class: atom.
 - `Compiler.Error` (enum)
 - `Compiler.Products` (struct)
 - `Compiler.Run` (struct)
+
+## Laws
+
+- `Compiler.Laws.outcome(_:)`
+- `Compiler.Laws.resolution(_:)`
+- `Compiler.Laws.termination(_:above:)`
