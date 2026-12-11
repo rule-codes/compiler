@@ -4,6 +4,8 @@ import Testing
 
 enum `Compiler Tests` {}
 
+private final class Anchor {}
+
 extension `Compiler Tests` {
     @Suite
     struct Test {
@@ -62,17 +64,19 @@ extension `Compiler Tests`.Test.Unit {
 
     @Test
     func `Build products are not found above a directory that holds no such module`() {
+        let bundle = Bundle(for: Anchor.self)
         #expect(throws: Compiler.Error.missing("No_Such_Module.swiftmodule")) {
-            try Compiler.Products(holding: "No Such Module", above: Bundle.main)
+            try Compiler.Products(holding: "No Such Module", above: bundle)
         }
-        #expect(Compiler.Laws.termination("No Such Module", above: Bundle.main))
+        #expect(Compiler.Laws.termination("No Such Module", above: bundle))
     }
 
     @Test
     func `Build products are found in the nearest directory above that holds the module`() throws {
-        let products = try Compiler.Products(holding: "Compiler", above: Bundle.main)
-        #expect(Bundle.main.bundleURL.standardizedFileURL.path.hasPrefix(products.directory.path))
-        #expect(Compiler.Laws.termination("Compiler", above: Bundle.main))
-        #expect(Compiler.Laws.termination("Compiler Test Support", above: Bundle.main))
+        let bundle = Bundle(for: Anchor.self)
+        let products = try Compiler.Products(holding: "Compiler", above: bundle)
+        #expect(bundle.bundleURL.standardizedFileURL.path.hasPrefix(products.directory.path))
+        #expect(Compiler.Laws.termination("Compiler", above: bundle))
+        #expect(Compiler.Laws.termination("Compiler Test Support", above: bundle))
     }
 }
