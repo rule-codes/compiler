@@ -15,6 +15,7 @@ extension `Compiler Tests` {
 
 extension `Compiler Tests`.Test.Unit {
     @Test(
+        .timeLimit(.minutes(1)),
         arguments: [
             ("let value: Int = 1\n", nil),
             ("let value: Int = \"one\"\n", "cannot convert value of type 'String' to specified type 'Int'"),
@@ -40,7 +41,7 @@ extension `Compiler Tests`.Test.Unit {
         }
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `A run that outlasts its time limit is terminated and reported as a timeout`() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("compiler-\(UUID().uuidString)")
