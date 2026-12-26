@@ -2,7 +2,6 @@ public import Foundation
 
 extension Compiler {
 
-    @frozen
     public enum Laws {}
 }
 
