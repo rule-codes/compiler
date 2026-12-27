@@ -40,7 +40,7 @@ extension Compiler {
             throw .launch("\(error)")
         }
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: timeout)
+        let start = clock.now
         let watchdog = DispatchWorkItem {
             guard process.isRunning else { return }
             #if os(Windows)
@@ -49,13 +49,12 @@ extension Compiler {
                 _ = kill(process.processIdentifier, SIGKILL)
             #endif
         }
-        let seconds = Double(timeout.components.seconds) + Double(timeout.components.attoseconds) / 1e18
-        DispatchQueue.global().asyncAfter(deadline: .now() + seconds, execute: watchdog)
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout / .seconds(1), execute: watchdog)
         defer { watchdog.cancel() }
         let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
         let signalled = process.terminationReason == .uncaughtSignal
-        if signalled && clock.now >= deadline {
+        if signalled && start.duration(to: clock.now) >= timeout {
             throw .timeout(output)
         }
         return Compiler.Run(status: process.terminationStatus, signalled: signalled, output: output)

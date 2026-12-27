@@ -41,8 +41,8 @@ extension `Compiler Tests`.Test.Unit {
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
-    func `A run that outlasts its time limit is terminated and reported as a timeout`() throws {
+    @Test(.timeLimit(.minutes(1)), arguments: [.milliseconds(200), Duration(attoseconds: .min)])
+    func `A run that outlasts its time limit is terminated and reported as a timeout`(limit: Duration) throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("compiler-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -54,12 +54,18 @@ extension `Compiler Tests`.Test.Unit {
         try Data(source.joined().utf8).write(to: file)
 
         let error = #expect(throws: Compiler.Error.self) {
-            try Compiler.run(["-typecheck", "-module-name", "Source", file.path], timeout: .milliseconds(200))
+            try Compiler.run(["-typecheck", "-module-name", "Source", file.path], timeout: limit)
         }
         guard case .timeout = error else {
             Issue.record("Expected a timeout, got \(String(describing: error))")
             return
         }
+    }
+
+    @Test
+    func `A run accepts the largest time limit`() throws {
+        let run = try Compiler.run(["--version"], timeout: Duration(attoseconds: .max))
+        #expect(run.succeeded, "\(run.output)")
     }
 
     @Test(
