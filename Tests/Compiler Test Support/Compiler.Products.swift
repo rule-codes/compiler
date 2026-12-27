@@ -35,9 +35,14 @@ extension Compiler.Products {
     }
 
     public func plugins(_ names: [String]) throws(Compiler.Error) -> [String] {
+        #if os(Windows)
+            let suffix = ".exe"
+        #else
+            let suffix = ""
+        #endif
         var arguments: [String] = []
         for name in names {
-            let candidates = [name, name + "-tool"].map { directory.appendingPathComponent($0) }
+            let candidates = [name, name + "-tool"].map { directory.appendingPathComponent($0 + suffix) }
             guard let executable = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0.path) })
             else { throw .missing(name) }
             let module = name.replacingOccurrences(of: " ", with: "_")

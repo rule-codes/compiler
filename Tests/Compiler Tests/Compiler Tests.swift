@@ -62,6 +62,25 @@ extension `Compiler Tests`.Test.Unit {
         }
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func `A plugin is found under the name the platform gives its executable`() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("compiler-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #if os(Windows)
+            let file = directory.appendingPathComponent("Some Plugin-tool.exe")
+        #else
+            let file = directory.appendingPathComponent("Some Plugin-tool")
+        #endif
+        #expect(FileManager.default.createFile(atPath: file.path, contents: Data(), attributes: [.posixPermissions: 0o755]))
+
+        let arguments = try Compiler.Products(directory: directory).plugins(["Some Plugin"])
+
+        #expect(arguments.first == "-load-plugin-executable")
+        #expect(arguments.last?.hasSuffix("#Some_Plugin") == true)
+    }
+
     @Test
     func `A run accepts the largest time limit`() throws {
         let run = try Compiler.run(["--version"], timeout: Duration(attoseconds: .max))
