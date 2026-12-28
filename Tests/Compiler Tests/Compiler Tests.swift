@@ -69,11 +69,13 @@ extension `Compiler Tests`.Test.Unit {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         #if os(Windows)
+            let shell = try #require(ProcessInfo.processInfo.environment.first { $0.key.lowercased() == "comspec" }?.value)
             let file = directory.appendingPathComponent("Some Plugin-tool.exe")
+            try FileManager.default.copyItem(atPath: shell, toPath: file.path)
         #else
             let file = directory.appendingPathComponent("Some Plugin-tool")
+            #expect(FileManager.default.createFile(atPath: file.path, contents: Data(), attributes: [.posixPermissions: 0o755]))
         #endif
-        #expect(FileManager.default.createFile(atPath: file.path, contents: Data(), attributes: [.posixPermissions: 0o755]))
 
         let arguments = try Compiler.Products(directory: directory).plugins(["Some Plugin"])
 
