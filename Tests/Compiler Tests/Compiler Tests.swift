@@ -54,7 +54,14 @@ extension `Compiler Tests`.Test.Unit {
         try Data(source.joined().utf8).write(to: file)
 
         let error = #expect(throws: Compiler.Error.self) {
-            try Compiler.run(["-typecheck", "-module-name", "Source", file.path], timeout: limit)
+            try Compiler.run(
+                [
+                    "-typecheck", "-module-name", "Source",
+                    "-module-cache-path", directory.appendingPathComponent("Modules").path,
+                    file.path,
+                ],
+                timeout: limit
+            )
         }
         guard case .timeout = error else {
             Issue.record("Expected a timeout, got \(String(describing: error))")
