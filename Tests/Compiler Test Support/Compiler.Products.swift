@@ -5,8 +5,11 @@ extension Compiler {
     public struct Products: Sendable {
         public let directory: URL
 
-        public init(directory: URL) {
+        public let maps: [String]
+
+        public init(directory: URL, maps: [String] = []) {
             self.directory = directory
+            self.maps = maps
         }
     }
 }
@@ -23,7 +26,10 @@ extension Compiler.Products {
             guard parent.pathComponents.count < directory.pathComponents.count else { throw .missing(name) }
             directory = parent
         }
-        self.init(directory: directory)
+        let recorded =
+            try Self.recorded(in: directory.appendingPathComponent(name))
+            + Self.recorded(in: directory.appendingPathComponent("Modules").appendingPathComponent(name))
+        self.init(directory: directory, maps: recorded.isEmpty ? try Self.described(in: directory) : recorded)
     }
 
     public var search: [String] {
@@ -31,7 +37,7 @@ extension Compiler.Products {
             "-I", directory.path,
             "-I", directory.appendingPathComponent("Modules").path,
             "-F", directory.appendingPathComponent("PackageFrameworks").path,
-        ]
+        ] + maps.flatMap { ["-Xcc", Self.flag + $0] }
     }
 
     public func plugins(_ names: [String]) throws(Compiler.Error) -> [String] {
@@ -49,5 +55,53 @@ extension Compiler.Products {
             arguments += ["-load-plugin-executable", executable.path + "#" + module]
         }
         return arguments
+    }
+}
+
+extension Compiler.Products {
+    private static let flag = "-fmodule-map-file="
+
+    private static func recorded(in module: URL) throws(Compiler.Error) -> [String] {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: module.path) else { return [] }
+        let start = Data(flag.utf8)
+        let end = Data(".modulemap".utf8)
+        var maps: Set<String> = []
+        do {
+            let files =
+                try module.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
+                ? try manager.contentsOfDirectory(at: module, includingPropertiesForKeys: nil).filter { $0.pathExtension == "swiftmodule" }
+                : [module]
+            for file in files {
+                var rest = try Data(contentsOf: file, options: .mappedIfSafe)[...]
+                while let opening = rest.range(of: start), let closing = rest[opening.upperBound...].range(of: end) {
+                    maps.insert(String(decoding: rest[opening.upperBound..<closing.upperBound], as: UTF8.self))
+                    rest = rest[closing.upperBound...]
+                }
+            }
+        } catch {
+            throw .unreadable("\(module.path): \(error)")
+        }
+        return maps.sorted()
+    }
+
+    private static func described(in directory: URL) throws(Compiler.Error) -> [String] {
+        struct Description: Decodable {
+            struct Call: Decodable {
+                let otherArguments: [String]
+            }
+
+            let swiftCommands: [String: Call]
+        }
+        let file = directory.appendingPathComponent("description.json")
+        guard FileManager.default.fileExists(atPath: file.path) else { return [] }
+        let description: Description
+        do {
+            description = try JSONDecoder().decode(Description.self, from: Data(contentsOf: file))
+        } catch {
+            throw .unreadable("\(file.path): \(error)")
+        }
+        let arguments = description.swiftCommands.values.flatMap(\.otherArguments)
+        return Set(arguments.filter { $0.hasPrefix(flag) }.map { String($0.dropFirst(flag.count)) }).sorted()
     }
 }

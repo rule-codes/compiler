@@ -29,9 +29,26 @@ let package = Package(
             ],
             path: "Tests/Compiler Test Support"
         ),
+        .target(
+            name: "Compiler Mapped Shims",
+            path: "Tests/Fixtures/Compiler Mapped Shims"
+        ),
+        .target(
+            name: "Compiler Unmapped Shims",
+            path: "Tests/Fixtures/Compiler Unmapped Shims"
+        ),
+        .target(
+            name: "Compiler Shimmed",
+            dependencies: [
+                .target(name: "Compiler Mapped Shims"),
+                .target(name: "Compiler Unmapped Shims"),
+            ],
+            path: "Tests/Fixtures/Compiler Shimmed"
+        ),
         .testTarget(
             name: "Compiler Tests",
             dependencies: [
+                .target(name: "Compiler Shimmed"),
                 .target(name: "Compiler Test Support"),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],

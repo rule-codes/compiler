@@ -4,5 +4,6 @@ extension Compiler {
         case launch(String)
         case timeout(String)
         case missing(String)
+        case unreadable(String)
     }
 }

@@ -1,0 +1,4 @@
+module Compiler_Mapped_Shims {
+    header "mapped.h"
+    export *
+}

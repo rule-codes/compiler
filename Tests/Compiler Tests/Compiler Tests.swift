@@ -1,3 +1,4 @@
+import Compiler_Shimmed
 import Compiler_Test_Support
 import Foundation
 import Standard_Library_Extensions_Test_Support
@@ -135,5 +136,21 @@ extension `Compiler Tests`.Test.Unit {
         #expect(bundle.bundleURL.standardizedFileURL.path.hasPrefix(products.directory.path))
         #expect(Compiler.Laws.termination("Compiler", above: bundle))
         #expect(Compiler.Laws.termination("Compiler Test Support", above: bundle))
+    }
+
+    @Test(.hang)
+    func `A source that imports a module over C modules compiles against the build products`() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("compiler-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("Source.swift")
+        try Data("import Compiler_Shimmed\nlet value: Int32 = shimmed()\n".utf8).write(to: file)
+        let products = try Compiler.Products(holding: "Compiler Shimmed", above: Bundle(for: Anchor.self))
+
+        let run = try Compiler.run(["-typecheck", "-module-name", "Source"] + products.search + [file.path])
+
+        #expect(run.succeeded, "\(run.output)")
+        #expect(shimmed() == 3)
     }
 }
