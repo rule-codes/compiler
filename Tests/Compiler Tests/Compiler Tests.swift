@@ -1,5 +1,6 @@
 import Compiler_Test_Support
 import Foundation
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `Compiler Tests` {}
@@ -15,7 +16,7 @@ extension `Compiler Tests` {
 
 extension `Compiler Tests`.Test.Unit {
     @Test(
-        .timeLimit(.minutes(1)),
+        .hang,
         arguments: [
             ("let value: Int = 1\n", nil),
             ("let value: Int = \"one\"\n", "cannot convert value of type 'String' to specified type 'Int'"),
@@ -41,7 +42,7 @@ extension `Compiler Tests`.Test.Unit {
         }
     }
 
-    @Test(.timeLimit(.minutes(1)), arguments: [.milliseconds(200), Duration(attoseconds: .min)])
+    @Test(.hang, arguments: [.milliseconds(200), Duration(attoseconds: .min)])
     func `A run that outlasts its time limit is terminated and reported as a timeout`(limit: Duration) throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("compiler-\(UUID().uuidString)")
@@ -69,7 +70,7 @@ extension `Compiler Tests`.Test.Unit {
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `A plugin is found under the name the platform gives its executable`() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("compiler-\(UUID().uuidString)")

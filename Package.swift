@@ -15,7 +15,7 @@ let package = Package(
         .library(name: "Compiler", targets: ["Compiler"]),
         .library(name: "Compiler Test Support", targets: ["Compiler Test Support"]),
     ],
-    dependencies: [],
+    dependencies: [.package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main")],
     targets: [
         .target(
             name: "Compiler",
@@ -32,7 +32,8 @@ let package = Package(
         .testTarget(
             name: "Compiler Tests",
             dependencies: [
-                .target(name: "Compiler Test Support")
+                .target(name: "Compiler Test Support"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             path: "Tests/Compiler Tests"
         ),
