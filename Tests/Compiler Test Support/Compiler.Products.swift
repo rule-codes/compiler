@@ -5,10 +5,13 @@ extension Compiler {
     public struct Products: Sendable {
         public let directory: URL
 
+        public let modules: URL
+
         public let maps: [String]
 
-        public init(directory: URL, maps: [String] = []) {
+        public init(directory: URL, modules: URL? = nil, maps: [String] = []) {
             self.directory = directory
+            self.modules = modules ?? directory
             self.maps = maps
         }
     }
@@ -26,16 +29,19 @@ extension Compiler.Products {
             guard parent.pathComponents.count < directory.pathComponents.count else { throw .missing(name) }
             directory = parent
         }
-        let recorded =
-            try Self.recorded(in: directory.appendingPathComponent(name))
-            + Self.recorded(in: directory.appendingPathComponent("Modules").appendingPathComponent(name))
-        self.init(directory: directory, maps: recorded.isEmpty ? try Self.described(in: directory) : recorded)
+        let beside = files.fileExists(atPath: directory.appendingPathComponent(name).path)
+        let modules = beside ? directory : directory.appendingPathComponent("Modules")
+        let recorded = try Self.recorded(in: modules.appendingPathComponent(name))
+        self.init(
+            directory: directory,
+            modules: modules,
+            maps: recorded.isEmpty ? try Self.described(for: name, in: directory) : recorded
+        )
     }
 
     public var search: [String] {
         [
-            "-I", directory.path,
-            "-I", directory.appendingPathComponent("Modules").path,
+            "-I", modules.path,
             "-F", directory.appendingPathComponent("PackageFrameworks").path,
         ] + maps.flatMap { ["-Xcc", Self.flag + $0] }
     }
@@ -85,9 +91,10 @@ extension Compiler.Products {
         return maps.sorted()
     }
 
-    private static func described(in directory: URL) throws(Compiler.Error) -> [String] {
+    private static func described(for module: String, in directory: URL) throws(Compiler.Error) -> [String] {
         struct Description: Decodable {
             struct Call: Decodable {
+                let moduleOutputPath: String
                 let otherArguments: [String]
             }
 
@@ -101,7 +108,9 @@ extension Compiler.Products {
         } catch {
             throw .unreadable("\(file.path): \(error)")
         }
-        let arguments = description.swiftCommands.values.flatMap(\.otherArguments)
+        let arguments = description.swiftCommands.values
+            .filter { URL(fileURLWithPath: $0.moduleOutputPath).pathComponents.suffix(2) == ["Modules", module] }
+            .flatMap(\.otherArguments)
         return Set(arguments.filter { $0.hasPrefix(flag) }.map { String($0.dropFirst(flag.count)) }).sorted()
     }
 }

@@ -153,4 +153,28 @@ extension `Compiler Tests`.Test.Unit {
         #expect(run.succeeded, "\(run.output)")
         #expect(shimmed() == 3)
     }
+
+    @Test(.hang)
+    func `Build products of a module that was built twice name the module maps of the searched one`() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("compiler-\(UUID().uuidString)")
+        let modules = directory.appendingPathComponent("Modules")
+        try FileManager.default.createDirectory(at: modules, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try Data().write(to: modules.appendingPathComponent("Twice.swiftmodule"))
+        let description = """
+            {"swiftCommands": {
+              "host": {"moduleOutputPath": "/build/Modules-tool/Twice.swiftmodule", "otherArguments": ["-fmodule-map-file=/host.modulemap"]},
+              "other": {"moduleOutputPath": "/build/Modules/Other.swiftmodule", "otherArguments": ["-fmodule-map-file=/other.modulemap"]},
+              "target": {"moduleOutputPath": "/build/Modules/Twice.swiftmodule", "otherArguments": ["-g", "-fmodule-map-file=/target.modulemap"]}
+            }}
+            """
+        try Data(description.utf8).write(to: directory.appendingPathComponent("description.json"))
+        let bundle = try #require(Bundle(path: directory.path))
+
+        let products = try Compiler.Products(holding: "Twice", above: bundle)
+
+        #expect(products.maps == ["/target.modulemap"])
+        #expect(products.modules.lastPathComponent == "Modules")
+    }
 }
