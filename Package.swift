@@ -31,11 +31,11 @@ let package = Package(
         ),
         .target(
             name: "Compiler Mapped Shims",
-            path: "Tests/Fixtures/Compiler Mapped Shims"
+            path: "Sources/Compiler Mapped Shims"
         ),
         .target(
             name: "Compiler Unmapped Shims",
-            path: "Tests/Fixtures/Compiler Unmapped Shims"
+            path: "Sources/Compiler Unmapped Shims"
         ),
         .target(
             name: "Compiler Shimmed",
